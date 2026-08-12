@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Habit Tracker — Project Report</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    color: #1f2937;
+    font-size: 10.5pt;
+    line-height: 1.55;
+    margin: 0;
+  }
+  h1 { font-size: 22pt; margin: 0 0 2px; color: #047857; }
+  h2 { font-size: 13pt; margin: 22px 0 6px; color: #047857; border-bottom: 2px solid #d1fae5; padding-bottom: 3px; }
+  h3 { font-size: 11pt; margin: 14px 0 4px; color: #065f46; }
+  p { margin: 4px 0; }
+  ul { margin: 4px 0 8px; padding-left: 18px; }
+  li { margin: 2px 0; }
+  code { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; padding: 0 4px; font-size: 9pt; }
+  pre { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; font-size: 8.5pt; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; }
+  th, td { border: 1px solid #e2e8f0; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #ecfdf5; color: #065f46; font-weight: 600; }
+  .muted { color: #6b7280; }
+  .badge { display: inline-block; background: #d1fae5; color: #065f46; border-radius: 999px; padding: 1px 8px; font-size: 8.5pt; font-weight: 600; margin-right: 4px; }
+  .meta { color: #6b7280; font-size: 9.5pt; margin-bottom: 18px; }
+  .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin: 8px 0; background: #fcfdfd; }
+  .rule td:first-child { font-weight: 600; color: #065f46; width: 40%; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Habit Tracker</h1>
+<div class="meta">Local-first habit tracking web app &mdash; Project Report &middot; Next.js 16 &middot; React 19 &middot; TypeScript &middot; Tailwind CSS v4</div>
+<p>A <strong>local-first, single-user</strong> habit tracking web application. No accounts, no cloud, no server-side database &mdash; all data lives in the browser. Built to give a simple daily loop: <em>define a habit, mark it done, watch streaks and statistics grow.</em></p>
+
+<h2>1. Why Local-First (No Auth)</h2>
+<p>An explicit Phase 1 decision: v1 ships <strong>without auth</strong>.</p>
+<table>
+  <tr><th>Option</th><th>Chosen?</th><th>Consequence</th></tr>
+  <tr><td>Local-only, no auth</td><td><strong>&#10003;</strong></td><td>No accounts, no server DB, no RLS. Persistence via browser <code>localStorage</code>. Login/Register pages absent.</td></tr>
+  <tr><td>Auth + multi-device sync</td><td>&mdash;</td><td>Deferred to a future tier (would add accounts, cloud storage, sync conflict handling).</td></tr>
+</table>
+<p>Exactly <strong>one role (User)</strong> exists, so no permission matrix or RLS is needed.</p>
+
+<h2>2. Tech Stack</h2>
+<table>
+  <tr><th>Layer</th><th>Technology</th><th>Why</th></tr>
+  <tr><td>Framework</td><td>Next.js 16.3 (App Router, Turbopack)</td><td>Server rendering + modern React.</td></tr>
+  <tr><td>UI</td><td>React 19.2</td><td>Component model.</td></tr>
+  <tr><td>Language</td><td>TypeScript 5 (strict)</td><td>Type safety across the whole codebase.</td></tr>
+  <tr><td>Styling</td><td>Tailwind CSS v4</td><td>Utility-first, responsive.</td></tr>
+  <tr><td>Testing</td><td>Vitest 3</td><td>Fast unit tests for the streak engine.</td></tr>
+  <tr><td>Linting</td><td>ESLint 9 (eslint-config-next)</td><td>Catch errors, enforce conventions.</td></tr>
+  <tr><td>Persistence</td><td>Browser <code>localStorage</code></td><td>Local-first data storage.</td></tr>
+</table>
+
+<h2>3. Project Structure</h2>
+<pre>
+habit-tracker/
+&#2514; app/                     Next.js App Router pages
+   &#2514; page.tsx               Landing page (/)
+   &#2514; layout.tsx             Root layout + StoreProvider
+   &#2514; globals.css            Tailwind import + base styles
+   &#2514; dashboard/page.tsx     Dashboard &mdash; today's habits
+   &#2514; habits/page.tsx        My Habits &mdash; list + filters
+   &#2514; habits/new/page.tsx    Add Habit
+   &#2514; habits/[id]/page.tsx   Habit Details + history
+   &#2514; habits/[id]/edit/page.tsx  Edit Habit
+   &#2514; stats/page.tsx         Statistics
+   &#2514; settings/page.tsx      Profile / Settings / Backup
+&#2514; components/              Reusable UI
+   &#2514; Shell.tsx              Shared layout + nav
+   &#2514; HabitCard.tsx          Dashboard/list card
+   &#2514; HabitForm.tsx          Add/Edit form
+   &#2514; StreakBadge.tsx        "&#128293; N days" pill
+   &#2514; ProgressRing.tsx       Circular completion-rate ring
+   &#2514; CalendarHeatmap.tsx    GitHub-style 16-week grid
+   &#2514; FrequencyPicker.tsx    Daily vs. weekday picker
+&#2514; lib/
+   &#2514; types.ts               Habit, Completion, Settings, Stats types
+   &#2514; streak.ts              PURE streak engine (date + streak logic)
+   &#2514; streak.test.ts         13 unit tests for the streak engine
+   &#2514; store.tsx              React context store + localStorage
+</pre>
+
+<h2>4. Pages &amp; Navigation</h2>
+<table>
+  <tr><th>Route</th><th>Page</th><th>Purpose</th></tr>
+  <tr><td><code>/</code></td><td>Landing</td><td>Value proposition + entry points.</td></tr>
+  <tr><td><code>/dashboard</code></td><td>Dashboard</td><td>All active habits with today's status and quick "mark done".</td></tr>
+  <tr><td><code>/habits</code></td><td>My Habits</td><td>Full list with active/archived toggle and category filter.</td></tr>
+  <tr><td><code>/habits/new</code></td><td>New Habit</td><td>Create a habit (name, category, frequency, start date, reminder).</td></tr>
+  <tr><td><code>/habits/[id]</code></td><td>Habit Details</td><td>Stats overview, heatmap, recent completions, archive/reactivate.</td></tr>
+  <tr><td><code>/habits/[id]/edit</code></td><td>Edit Habit</td><td>Change any habit field.</td></tr>
+  <tr><td><code>/stats</code></td><td>Statistics</td><td>Global summary + per-habit rates, streaks, heatmap.</td></tr>
+  <tr><td><code>/settings</code></td><td>Settings</td><td>Preferences, export/import backup, reset data.</td></tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>5. Data Model</h2>
+<pre>
+Frequency = { type: 'daily' } | { type: 'weekly'; days: number[] }  // 0=Sun..6=Sat
+
+Habit = { id, name, category, frequency,
+          reminder: { time, enabled },
+          startDate, status: 'active'|'archived', createdAt }
+
+Completion = { habitId, date }   // date: YYYY-MM-DD
+Settings   = { weekStart, darkMode }
+Stats      = { currentStreak, longestStreak, completionRate,
+               totalCompletions, daysTracked, doneToday, dueToday }
+</pre>
+
+<h2>6. Business Rules</h2>
+<table class="rule">
+  <tr><th>Rule</th><th>Enforcement</th></tr>
+  <tr><td>One completion per habit per date</td><td>Completion records are keyed by <code>(habitId, date)</code>; toggling removes rather than duplicates.</td></tr>
+  <tr><td>Archive &ne; delete</td><td><code>status</code> flag; archived habits keep their history in statistics.</td></tr>
+  <tr><td>Streak breaks on a missed due day</td><td>Streak engine stops counting at the first missed scheduled day.</td></tr>
+  <tr><td>Future dates rejected</td><td>UI only allows marking past/today complete.</td></tr>
+  <tr><td>Start date respected</td><td>Nothing before <code>startDate</code> counts toward streaks or rates.</td></tr>
+</table>
+
+<h2>7. The Streak Engine</h2>
+<p><code>lib/streak.ts</code> is a <strong>pure, dependency-free module</strong> &mdash; no React, no storage, no I/O &mdash; so it is independently testable. It is the highest business-rule density in the app.</p>
+<div class="card">
+  <h3 style="margin-top:0">currentStreak</h3>
+  <p>Walks <strong>backward</strong> from today. If today is due but <em>not yet completed</em>, it counts through yesterday instead &mdash; a pending today never kills the streak. Stops at the first missing due day.</p>
+  <h3>longestStreak</h3>
+  <p>Walks <strong>forward</strong> from <code>startDate</code> to today, tracking the longest run of completed due days.</p>
+  <h3>completionRate</h3>
+  <p><code>completed due days &divide; total due days</code> since <code>startDate</code>.</p>
+  <h3>Weekly habits</h3>
+  <p>Only "resets" on a scheduled day; non-scheduled days are skipped, so a weekly habit's streak correctly spans weeks.</p>
+</div>
+<p><strong>Example</strong> &mdash; daily habit, today Wednesday, completed Mon&ndash;Wed, missed Thursday: <code>Wed &#10003; Tue &#10003; Mon &#10003; Sun &#10003; ...</code> &rarr; <strong>streak = 4</strong>. If today isn't done yet but Mon+Tue are: streak counts through Tuesday &rarr; <strong>2</strong>.</p>
+
+<h2>8. Statistics &amp; Persistence</h2>
+<h3>Statistics</h3>
+<ul>
+  <li><strong>Dashboard/list:</strong> current streak badge + completion-rate ring per habit.</li>
+  <li><strong>Habit Details:</strong> current/longest streak, completion count, days tracked, 16-week calendar heatmap, recent completions (each removable).</li>
+  <li><strong>Statistics page:</strong> global summary (active habits, completed today, total completions, average completion rate) + per-habit breakdown and heatmap. <strong>Archived habits are included.</strong></li>
+</ul>
+<h3>Persistence</h3>
+<table>
+  <tr><th>localStorage key</th><th>Contents</th></tr>
+  <tr><td><code>habit-tracker:habits</code></td><td>Array of <code>Habit</code></td></tr>
+  <tr><td><code>habit-tracker:completions</code></td><td>Array of <code>Completion</code></td></tr>
+  <tr><td><code>habit-tracker:settings</code></td><td><code>Settings</code></td></tr>
+</table>
+<p><code>lib/store.tsx</code> exposes a React context (<code>useStore()</code>) that wraps all reads/writes, keeps state in memory, and persists on every change. Mounted once in the root layout so every page shares the same live data.</p>
+<p><strong>Backup &amp; restore</strong> (Settings): Export downloads <code>habit-tracker-backup-YYYY-MM-DD.json</code>; Import restores it; Reset wipes everything (with confirmation).</p>
+
+<div class="page-break"></div>
+
+<h2>9. Getting Started</h2>
+<p>Prerequisites: <strong>Node.js 20.9+</strong> (developed on v24).</p>
+<pre>
+cd habit-tracker
+npm install
+
+# Development (hot reload)
+npm run dev
+# &rarr; http://localhost:3000
+
+# Production build + start
+npm run build
+npm run start
+</pre>
+
+<h2>10. Scripts</h2>
+<table>
+  <tr><th>Script</th><th>Command</th><th>Description</th></tr>
+  <tr><td>dev</td><td><code>npm run dev</code></td><td>Dev server (Turbopack, hot reload).</td></tr>
+  <tr><td>build</td><td><code>npm run build</code></td><td>Production build with type-checking.</td></tr>
+  <tr><td>start</td><td><code>npm run start</code></td><td>Serve the production build.</td></tr>
+  <tr><td>lint</td><td><code>npm run lint</code></td><td>ESLint (flat config).</td></tr>
+  <tr><td>test</td><td><code>npm run test</code></td><td>Vitest unit tests.</td></tr>
+</table>
+
+<h2>11. Testing</h2>
+<p><code>lib/streak.ts</code> is covered by <strong>13 unit tests</strong> in <code>lib/streak.test.ts</code>:</p>
+<ul>
+  <li><code>isDueOn</code> &mdash; daily always due; weekly respects weekday list.</li>
+  <li><code>currentStreak</code> &mdash; zero when nothing done; consecutive days; breaks on a miss; pending-today counting; start-date boundary; weekly weekdays-only runs.</li>
+  <li><code>longestStreak</code> &mdash; max run across a break; weekly spans weeks.</li>
+  <li><code>completionRate</code> &mdash; percentage; zero before start date.</li>
+  <li><code>buildStats</code> &mdash; full aggregation (streaks + counts + today's state).</li>
+</ul>
+
+<h2>12. Security &amp; Privacy</h2>
+<ul>
+  <li><strong>No credentials or secrets</strong> &mdash; nothing to transmit; no server-side storage.</li>
+  <li><strong>No network required</strong> &mdash; core flows work fully offline.</li>
+  <li><strong>All data stays on the device</strong> in <code>localStorage</code>.</li>
+  <li>No accounts &rarr; no session handling, RLS, or password hashing (by design).</li>
+</ul>
+
+<h2>13. Future Enhancements</h2>
+<ul>
+  <li>Multi-device sync / accounts (deferred auth tier).</li>
+  <li>Custom recurrence schedules beyond daily/weekly.</li>
+  <li>Push notifications for reminders.</li>
+  <li>Gamification and shared/social habits.</li>
+  <li>IndexedDB migration for very large histories.</li>
+</ul>
+
+<p class="muted" style="margin-top:24px; border-top:1px solid #e2e8f0; padding-top:8px;">
+  Habit Tracker &middot; Repository: <code>karishmakhan1314-blip/habit-tracker</code> &middot; Generated report
+</p>
+
+</body>
+</html>
